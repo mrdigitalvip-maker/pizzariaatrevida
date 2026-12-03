@@ -1,3 +1,4 @@
+import {financeRoutes} from './finance.js';
 import {releaseRoutes,publishRelease} from './releases.js';
 import {flavorLabel} from '../public/catalog.js';
 import {paymentConfig,online,initializePayment,reconcilePayment,verifyWebhook,applyPaymentNotification} from './payments.js';
@@ -29,6 +30,7 @@ export async function api(req,env,ctx){const url=new URL(req.url),path=url.pathn
  if(path==='/printer/cloudprnt')return await cloudPrint(req,env);
  if(req.method!=='GET'){if(req.headers.get('origin')!==url.origin||req.headers.get('sec-fetch-site')==='cross-site')fail(403,'Origem não permitida');if(!req.headers.get('content-type')?.includes('application/json'))fail(415,'Formato inválido')}
  if(!env.DB)fail(503,'Atendimento digital temporariamente indisponível');
+ const financeResponse=await financeRoutes(req,env,path,body);if(financeResponse)return financeResponse;
  const releaseResponse=await releaseRoutes(req,env,path);if(releaseResponse)return releaseResponse;
  if(path==='/payments/config'&&req.method==='GET')return json(paymentConfig(env));
  if(path==='/staff/print-settings'&&req.method==='PUT'){await requireStaff(req,env);const b=await body(req);if(!Array.isArray(b.types)||!b.types.length||b.types.length>2||b.types.some(x=>!['kitchen','receipt'].includes(x)))fail(400,'Escolha as comandas');await env.DB.prepare("INSERT INTO section_settings(owner,section,data,updated) VALUES('store','print_types',?,?) ON CONFLICT(owner,section) DO UPDATE SET data=excluded.data,updated=excluded.updated").bind(JSON.stringify([...new Set(b.types)]),now()).run();return json({ok:true})}
